@@ -16,16 +16,27 @@ export function makeRenderer(): THREE.WebGLRenderer {
     return new THREE.WebGLRenderer({ antialias: true });
   } catch {
     gl.ok = false;
-    const stub = { domElement: document.createElement("canvas"), shadowMap: {}, outputEncoding: 0, setPixelRatio() {}, setSize() {}, render() {} };
+    const stub = { domElement: document.createElement("canvas"), shadowMap: {}, outputColorSpace: "", setPixelRatio() {}, setSize() {}, render() {} };
     return stub as unknown as THREE.WebGLRenderer;
   }
 }
 export function setupRenderer(r: THREE.WebGLRenderer): void {
   r.setPixelRatio(Math.min(devicePixelRatio, 2));
   r.shadowMap.enabled = true;
-  r.shadowMap.type = THREE.PCFSoftShadowMap;
-  r.outputEncoding = THREE.sRGBEncoding;
+  r.shadowMap.type = THREE.PCFShadowMap;
+  r.outputColorSpace = THREE.SRGBColorSpace;
 }
+
+/**
+ * Keep the colour maths three.js r128 used, so every palette looks as it was designed:
+ * hex colours go to the shader as they are, with no sRGB-to-linear conversion.
+ */
+THREE.ColorManagement.enabled = false;
+/**
+ * Since r155 lights use physical units. Light intensities are written in the old (legacy) units
+ * and scaled by π here, which gives the same brightness as before.
+ */
+export const LIGHT = Math.PI;
 
 export const renderer = makeRenderer();
 setupRenderer(renderer);
@@ -33,15 +44,15 @@ setupRenderer(renderer);
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
 camera.position.set(9, 11, 13);
-export const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7b70, 0.65);
+export const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7b70, 0.65 * LIGHT);
 scene.add(hemi);
-export const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+export const sun = new THREE.DirectionalLight(0xffffff, 0.75 * LIGHT);
 sun.position.set(6, 12, 8);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
 scene.add(sun);
-scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+scene.add(new THREE.AmbientLight(0xffffff, 0.2 * LIGHT));
 export const roomG = new THREE.Group();
 scene.add(roomG);
 export const itemsG = new THREE.Group();
@@ -72,7 +83,7 @@ export function cyl(g: THREE.Object3D, r1: number, r2: number, h: number, mat: T
 function canvasTexture(c: HTMLCanvasElement): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.encoding = THREE.sRGBEncoding;
+  t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
