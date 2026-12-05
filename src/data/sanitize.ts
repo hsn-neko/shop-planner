@@ -172,6 +172,12 @@ export function sanitizeCustom(v: unknown): ItemDef | null {
   return c;
 }
 
+/** A saved version of a layout: its data must parse to a usable layout. */
+export function sanitizeVersion(v: unknown): Version | null {
+  const out = version(v);
+  return out && parseVersionData(out.data) ? out : null;
+}
+
 function version(v: unknown): Version | null {
   if (!isObj(v) || typeof v.data !== "string" || v.data.length > LIMITS.versionData) return null;
   const out: Version = {
