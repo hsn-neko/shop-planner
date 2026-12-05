@@ -1,6 +1,6 @@
 // The room editor: its own screen with a 2D plan you resize by dragging handles,
 // a 3D view for dragging window edges, a window panel, and the app-wide Settings page.
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { DEF_WIN, WK } from "../data/catalog";
 import { roomName, roomNameChoices } from "../data/shopTypes";
 import { $, $$, $in, clampV, clone, esc, fmt, r1, rr, TK } from "../dom";

@@ -1,5 +1,5 @@
 // The main stage: 3D orbit view, 2D plan, walk-through, pointer handling and the render loop.
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { $, $btn, readTokens, TK } from "./dom";
 import { canWalk } from "./geometry/rooms";
 import { evaluate, getSel, moveTo, select, updateEmpty } from "./items";
@@ -16,7 +16,7 @@ const cv = renderer.domElement;
 export let controls: OrbitControls;
 const keys = new Set<string>();
 let yaw = 0, pitch = -0.05;
-const clock = new THREE.Clock();
+const timer = new THREE.Timer();
 
 export function viewCenter(): { x: number; z: number } {
   return app.mode === "plan" ? { x: mainPlan.V.cx, z: mainPlan.V.cz } : { x: controls.target.x, z: controls.target.z };
@@ -193,7 +193,8 @@ function frame(): void {
     renderStudio();
     return;
   }
-  const dt = Math.min(clock.getDelta(), 0.05);
+  timer.update();
+  const dt = Math.min(timer.getDelta(), 0.05);
   if (app.mode === "plan") {
     drawPlan(mainPlan);
     return;
@@ -224,7 +225,7 @@ function frame(): void {
   renderer.render(scene, camera);
 }
 /** Reset the frame timer after an overlay closes so walking doesn't jump. */
-export const resetClock = (): void => void clock.getDelta();
+export const resetClock = (): void => void timer.update();
 
 function resize(): void {
   const stage = $("#stage"), r = stage.getBoundingClientRect();

@@ -1,6 +1,6 @@
 # Shop Planner
 
-An interior planning sandbox for a shop: a cafe or bakery, a retail boutique, a bookshop or gift shop, or a mixed shop that combines them. Built with [Vite](https://vite.dev) and strict TypeScript on top of Three.js r128 (MIT licence). The Bricolage Grotesque and Figtree fonts (SIL Open Font License) are bundled into the build, so visitors make no requests to other sites. It runs in any modern browser on phone, tablet and desktop.
+An interior planning sandbox for a shop: a cafe or bakery, a retail boutique, a bookshop or gift shop, or a mixed shop that combines them. Built with [Vite](https://vite.dev) and strict TypeScript on top of Three.js r187 (MIT licence). The Bricolage Grotesque and Figtree fonts (SIL Open Font License) are bundled into the build, so visitors make no requests to other sites. It runs in any modern browser on phone, tablet and desktop.
 
 **Live:** https://hsn-neko.github.io/shop-planner/ (deployed from `main`)
 
