@@ -142,3 +142,64 @@ export function validateImport(raw: string): ImportResult {
     notes,
   };
 }
+
+/** What importing a checked file will add, worked out before anything is saved. Nothing existing is overwritten. */
+export interface ImportPlan {
+  layouts: FileLayout[];
+  /** studio items to add (with new types where an existing item of the same type differs) */
+  custom: ItemDef[];
+  roomNames: string[];
+}
+
+/**
+ * Plan an import into the current store:
+ * - every layout is added as a new copy; a name already in use gets " (imported)", then a number;
+ * - a studio item identical to one you have is reused; one that clashes with a different item of yours gets a new type,
+ *   and the imported layouts' pieces follow it;
+ * - back-room names you don't have yet are added.
+ * Returns an error when the store would pass its layout limit.
+ */
+export function planImport(
+  file: LayoutFile,
+  have: { labels: string[]; custom: ItemDef[]; roomNames: string[]; layoutCount: number },
+  newType: (n: number) => string = (n) => "c" + Date.now().toString(36) + "i" + n,
+): ImportPlan | { error: string } {
+  if (have.layoutCount + file.layouts.length > LIMITS.layouts)
+    return { error: `This would make more than ${LIMITS.layouts} layouts. Delete some first, or import fewer.` };
+  const same = (a: ItemDef, b: ItemDef) => JSON.stringify(a) === JSON.stringify(b);
+  const mine = new Map(have.custom.map((c) => [c.type, c]));
+  const rename = new Map<string, string>();
+  const custom: ItemDef[] = [];
+  file.custom.forEach((c, n) => {
+    const m = mine.get(c.type);
+    if (m && same(m, c)) return;
+    if (m) {
+      const t = newType(n);
+      rename.set(c.type, t);
+      custom.push({ ...c, type: t });
+    } else custom.push(c);
+  });
+  const taken = new Set(have.labels.map((l) => l.trim().toLowerCase()));
+  const unique = (name: string) => {
+    let base = name, out = name, k = 1;
+    if (taken.has(out.toLowerCase())) out = base = `${name} (imported)`;
+    while (taken.has(out.toLowerCase())) out = `${base} ${++k}`;
+    taken.add(out.toLowerCase());
+    return out;
+  };
+  const layouts = file.layouts.map((f, n) => {
+    const L = JSON.parse(JSON.stringify(f.layout)) as Layout;
+    L.label = unique(text(L.label ?? "", 40).trim() || `Imported layout ${n + 1}`).slice(0, 60);
+    for (const i of L.items) i.type = rename.get(i.type) ?? i.type;
+    const versions = f.versions.map((v) => {
+      if (!rename.size) return v;
+      const d = JSON.parse(v.data) as Layout;
+      for (const i of d.items ?? []) i.type = rename.get(i.type) ?? i.type;
+      return { ...v, data: JSON.stringify(d) };
+    });
+    return { layout: L, versions };
+  });
+  const lower = new Set(have.roomNames.map((s) => s.toLowerCase()));
+  const roomNames = file.roomNames.filter((s) => !lower.has(s.toLowerCase())).slice(0, Math.max(0, LIMITS.roomNames - have.roomNames.length));
+  return { layouts, custom, roomNames };
+}
