@@ -305,7 +305,8 @@ export function drawPlan(T: PlanTarget): void {
       const R = (o.w / 2) * s;
       swingArc(ax, ay, R, aAlong, nAng(-wl.nrm));
       swingArc(bx, by, R, aAlong + Math.PI, nAng(-wl.nrm));
-      const [lx, ly] = off(wl.nrm, t / 2 + 12);
+      // outside the wall; on a side wall, past the size line drawn there
+      const [lx, ly] = off(wl.nrm, t / 2 + (wl.ax === "x" ? 12 : 52));
       label(c, "Entrance", lx, ly, 11, 600, TK.muted);
     } else {
       swingArc(ax, ay, o.w * s, aAlong, nAng(o.swing ?? 1));

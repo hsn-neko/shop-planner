@@ -60,8 +60,9 @@ export function setMode(next: Mode): void {
     app.selected = null;
     showSel();
     evaluate();
+    // start just inside the entrance, facing into the shop, whichever wall it is on
     camera.position.set(app.geo.entrance.x, 1.6, app.geo.entrance.z);
-    yaw = 0;
+    yaw = app.geo.entrance.yaw;
     pitch = -0.08;
     camera.fov = 65;
     camera.updateProjectionMatrix();
