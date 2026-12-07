@@ -13,6 +13,7 @@ import { initRoomControls, syncRoomInputs } from "./ui/roomControls";
 import { initSelection, showSel } from "./ui/selection";
 import { initStudio } from "./ui/studio";
 import { initTabs, setTab } from "./ui/tabs";
+import { initTransfer } from "./ui/transfer";
 import { applyLight, initViews, setMode, startLoop } from "./views";
 
 readTokens();
@@ -26,6 +27,7 @@ initLayouts();
 initRoomControls();
 initStudio();
 initRoomEditor();
+initTransfer();
 
 const bUndo = $btn("#bUndo");
 bUndo.onclick = undo;

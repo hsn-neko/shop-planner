@@ -2,7 +2,7 @@
 // and that broken, hostile or oversized files are refused or cleaned before anything is saved.
 import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "../../src/data/catalog";
-import { buildExport, FILE_FORMAT, MAX_FILE_BYTES, validateImport } from "../../src/data/importFile";
+import { buildExport, FILE_FORMAT, MAX_FILE_BYTES, planImport, validateImport } from "../../src/data/importFile";
 import type { ItemDef, Layout, Version } from "../../src/types";
 
 const XSS = '"><img src=x onerror="alert(1)">';
@@ -143,5 +143,49 @@ describe("hostile or broken content is cleaned", () => {
     const r = ok(file({ app: "shop-planner", format: 1, layouts: [7, { layout: EXAMPLES.K1 }, { nope: true }] }));
     expect(r.file.layouts).toHaveLength(1);
     expect(r.notes).toContain("2 entries in the file aren't layouts and were left out.");
+  });
+});
+
+describe("planning an import", () => {
+  const fileOf = (layouts: Layout[], custom: ItemDef[] = [], roomNames: string[] = []) =>
+    ok(JSON.stringify(buildExport(layouts.map((layout) => ({ layout: withIds(clone(layout)), versions: [] })), custom, roomNames))).file;
+  const have = { labels: ["Cosy dine-in", "Grab-and-go"], custom: [studio], roomNames: ["Bakehouse"], layoutCount: 2 };
+
+  it("adds every layout as a copy, renaming ones whose name is taken", () => {
+    const p = planImport(fileOf([EXAMPLES.A!, EXAMPLES.A!, EXAMPLES.K1!]), have);
+    if ("error" in p) throw new Error(p.error);
+    expect(p.layouts.map((f) => f.layout.label)).toEqual(["Cosy dine-in (imported)", "Cosy dine-in (imported) 2", "Neighbourhood bookshop"]);
+  });
+
+  it("reuses an identical studio item and renames a clashing one, moving pieces with it", () => {
+    const L = clone(EXAMPLES.B!);
+    L.items.push({ id: 0, type: "cmine1", x: 0, z: 0, r: 0 });
+    const same = planImport(fileOf([L], [studio]), have);
+    if ("error" in same) throw new Error(same.error);
+    expect(same.custom).toEqual([]);
+    const other = { ...studio, name: "Someone else's shelf", color: "#123456" };
+    const p = planImport(fileOf([L], [other]), have, (n) => `cnew${n}`);
+    if ("error" in p) throw new Error(p.error);
+    expect(p.custom).toEqual([{ ...other, type: "cnew0" }]);
+    expect(p.layouts[0]!.layout.items.some((i) => i.type === "cnew0")).toBe(true);
+    expect(p.layouts[0]!.layout.items.some((i) => i.type === "cmine1")).toBe(false);
+  });
+
+  it("adds only back-room names you don't have", () => {
+    const p = planImport(fileOf([EXAMPLES.A!], [], ["bakehouse", "Wrapping room"]), have);
+    if ("error" in p) throw new Error(p.error);
+    expect(p.roomNames).toEqual(["Wrapping room"]);
+  });
+
+  it("refuses when the store would pass its layout limit", () => {
+    const p = planImport(fileOf([EXAMPLES.A!, EXAMPLES.B!]), { ...have, layoutCount: 199 });
+    expect("error" in p && p.error).toContain("more than 200 layouts");
+  });
+
+  it("never changes the checked file it plans from", () => {
+    const f = fileOf([EXAMPLES.A!]);
+    const before = JSON.stringify(f);
+    planImport(f, have);
+    expect(JSON.stringify(f)).toBe(before);
   });
 });
