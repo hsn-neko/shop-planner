@@ -85,13 +85,19 @@ export interface Placed {
 }
 
 export type Shape = "rect" | "L" | "T" | "U";
+/** The outside walls of the shop floor, by the way they face. */
+export type EntranceWall = "front" | "left" | "right" | "back";
 export type Corner = "bl" | "br" | "fl" | "fr";
 export interface Room {
   w: number;
   d: number;
   h: number;
-  /** entrance position along the front wall, -1..1 */
+  /** entrance position along its wall, -1..1 (left to right on the front and back, back to front on the sides) */
   door: number;
+  /** wall the entrance is on; missing on layouts from before this choice, which means the front */
+  ewall?: EntranceWall;
+  /** which line of that wall: 0 is the outer wall, 1 and up are the edges of an L/T/U cut-out further in */
+  elevel?: number;
   shape?: Shape;
   /** cut-out width and depth as fractions */
   cwf?: number;
@@ -302,7 +308,8 @@ export interface Geo {
   cellAt(x: number, z: number): RoomId | null;
   /** the single room a rectangle lies fully inside, or null */
   rectIn(x0: number, x1: number, z0: number, z1: number): RoomId | null;
-  entrance: { x: number; z: number; W: Wall | null; o: Opening | null };
+  /** where a person stands just inside the entrance, which way they face (walk-mode yaw), and the wall it is on */
+  entrance: { x: number; z: number; W: Wall | null; o: Opening | null; side: EntranceWall; level: number; yaw: number };
   windows: PlacedWindow[];
   /** low dividers of floor areas, which block furniture and walking like walls */
   dividers: DividerRect[];

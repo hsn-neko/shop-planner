@@ -173,8 +173,9 @@
         <div class="row"><label for="rW">Width</label><input type="range" id="rW" min="4" max="20" step="0.1"><output id="oW"></output></div>
         <div class="row"><label for="rD">Depth</label><input type="range" id="rD" min="4" max="20" step="0.1"><output id="oD"></output></div>
         <div class="row"><label for="rH">Ceiling</label><input type="range" id="rH" min="2.6" max="4.5" step="0.1"><output id="oH"></output></div>
+        <div class="chooser four" id="rEwall" role="group" aria-label="Entrance wall" style="margin-top:10px"><button data-v="front">Front</button><button data-v="left">Left</button><button data-v="right">Right</button><button data-v="back">Back</button></div>
         <div class="row"><label for="rDoor">Entrance</label><input type="range" id="rDoor" min="-1" max="1" step="0.02"><output id="oDoor"></output></div>
-        <p class="note">The entrance sits on the street-facing wall, at the bottom of the 2D plan. Furniture left outside the rooms after a resize is marked as a clash.</p>
+        <p class="note">The entrance can go on any outside wall of the shop floor: pick a wall above, or drag its handle on the plan onto another wall. Furniture left outside the rooms after a resize is marked as a clash.</p>
         <div class="label" style="margin-top:18px">Back rooms</div>
         <div class="chooser" id="bMode"><button data-v="none">None</button><button data-v="kitchen">Kitchen</button><button data-v="both">Kitchen + storage</button></div>
         <div id="bohOpts">

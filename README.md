@@ -8,10 +8,10 @@ An interior planning sandbox for a shop: a cafe or bakery, a retail boutique, a 
 - Shop types: cafe / bakery, retail boutique, bookshop / gift shop, and mixed shop (counts everything; its back rooms default to Kitchen + Stockroom; presets Book café and Concept store). You pick the type when you start a layout (blank or one of the type's two presets) and it stays fixed. It sets the back-room names, what the header counts (seats, display fixtures or metres of shelving) and which furniture and palettes are listed first. Every piece and palette works in every type.
 - Floor areas (every type): rectangles of shop floor drawn in the room editor, each with a name, a kind (Café counts seats, Books shelving, Retail fixtures, General nothing), its own floor finish (terrazzo, checker or hexagon tiles, polished concrete, light oak, dark walnut, herringbone, grey or green carpet, rug) and optional low dividers (half-height wall, planter box or low bookcase) with a 1.2 m opening you can slide. Areas can't overlap; rectangles that share a name count as one area. Dividers act like walls for clashes and walking. Each area's size and count shows in the inventory and on the 2D plan.
 - Views: 3D (orbit), 2D floor plan, walk-through from the entrance.
-- Room editor: drag handles to resize walls, shape the L/T/U cut-out, set back-room depth and the split between the two back rooms, and slide the entrance and back-room door.
+- Room editor: drag handles to resize walls, shape the L/T/U cut-out, set back-room depth and the split between the two back rooms, and slide the back-room door. The entrance can be dragged along its wall and onto any other outside shop-floor wall, including the edges of an L/T/U cut-out.
 - Windows: add them to any outside wall; in the room editor's 3D view drag their edges to set width, sill and top, or drag their ends in the 2D plan. Window, shopfront and high presets.
 - Settings (gear in the header): window limits (sill range, smallest height, gap below ceiling, width range) and the snap step; back-room names you add, offered for any layout's back rooms. Saved per browser.
-- Shop shape: rectangle, L, T or U; width, depth, ceiling, entrance position.
+- Shop shape: rectangle, L, T or U; width, depth, ceiling; entrance on the front, left, right or back wall (never a wall shared with a back room; if its wall is taken, it moves to the nearest free one), and its position along that wall.
 - Back rooms: none, one or two on the back, left or right wall, with hatch (pass-through outside cafes), door and delivery door options. Each can be renamed from the names list (Kitchen, Storage, Stockroom, Staff room, Office, Workroom, plus your own).
 - Inventory: 44 built-in pieces (cafe counters, seating and kitchen; retail rails, shelving bays, fitting rooms; bookcases, displays and a children's corner; shared back-room storage and details). The layout's own type comes first; other types' pieces fold away below. Plus custom items from the item studio (parts, blocks or tables, with 1.7 m and 1.1 m scale figures).
 - Layouts: blank or preset starts, rename, delete, up to 30 saved versions per layout, undo.
@@ -85,4 +85,4 @@ The Pages build sets a Content Security Policy in a `<meta>` tag (see `vite.conf
 One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 
 ## Ideas for next rounds
-Export/import layouts between devices, budget tally, customer flow line, floor-plan image tracing, entrance on any wall.
+Export/import layouts between devices, budget tally, customer flow line, floor-plan image tracing.

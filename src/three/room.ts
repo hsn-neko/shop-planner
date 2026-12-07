@@ -99,10 +99,12 @@ export function buildRoomMeshes(geo: Geo, L: Layout): void {
   buildAreaMeshes(geo, L, p);
   buildWallMeshes(geo, p, h);
   const E = geo.entrance;
-  if (E.W) {
-    const mat = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), M(p.accent, { roughness: 1 }));
+  if (E.W && E.o) {
+    // door mat just inside the entrance, on whichever wall it is
+    const alongX = E.W.ax === "x", inset = E.W.c - E.W.nrm * (WT / 2 + 0.4);
+    const mat = new THREE.Mesh(new THREE.PlaneGeometry(alongX ? 1.2 : 0.8, alongX ? 0.8 : 1.2), M(p.accent, { roughness: 1 }));
     mat.rotation.x = -Math.PI / 2;
-    mat.position.set(E.x, 0.004, E.W.c - WT / 2 - 0.4);
+    mat.position.set(alongX ? E.o.c : inset, 0.004, alongX ? inset : E.o.c);
     mat.receiveShadow = true;
     roomG.add(mat);
   }

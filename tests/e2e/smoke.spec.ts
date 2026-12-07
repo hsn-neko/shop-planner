@@ -240,3 +240,27 @@ test("mixed shops split the floor into areas", async ({ page }) => {
   await page.locator("#reDone").click();
   expect(errors, errors.join("\n")).toEqual([]);
 });
+
+test("the entrance can move to another wall", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/");
+  await expect(page.locator("#stCount")).toHaveText(/seats$/);
+  await openRoomEditor(page);
+  // the starting preset has its kitchen behind, so the back wall can't take the entrance
+  await expect(page.locator('#rEwall [data-v="front"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#rEwall [data-v="back"]')).toBeDisabled();
+  await page.locator('#rEwall [data-v="left"]').click();
+  await expect(page.locator('#rEwall [data-v="left"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#oDoor")).toHaveText(/Back|Centre|Front/);
+  await page.locator("#reDone").click();
+  if ((await page.locator("html").getAttribute("data-webgl")) === "on") {
+    await page.locator("#vWalk").click();
+    await expect(page.locator("#walkpad")).toBeVisible();
+    await page.locator("#v3d").click();
+  }
+  // undo puts it back on the front
+  await page.locator("#bUndo").click();
+  await openRoomEditor(page);
+  await expect(page.locator('#rEwall [data-v="front"]')).toHaveAttribute("aria-pressed", "true");
+  expect(errors, errors.join("\n")).toEqual([]);
+});

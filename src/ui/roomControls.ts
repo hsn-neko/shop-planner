@@ -1,12 +1,12 @@
 // Room controls in the room editor's side panel: size, shape, kitchen/storage, lighting warmth.
 import { $, $$, $in, esc, fmt } from "../dom";
 import { hatchName, roomName, roomNameChoices, SHOP_TYPES, typeOf } from "../data/shopTypes";
-import { cafeCuts, defaultBoh, shapeOf } from "../geometry/rooms";
+import { cafeCuts, defaultBoh, entranceLines, shapeOf } from "../geometry/rooms";
 import { evaluate } from "../items";
 import { fitPlan } from "../plan/plan";
 import { buildRoom } from "../roomView";
 import { app, pushUndo, save } from "../state";
-import type { Boh, BohMode, BohSide, Corner, Room, Shape } from "../types";
+import type { Boh, BohMode, BohSide, Corner, EntranceWall, Room, Shape } from "../types";
 import { applyLight, fitView } from "../views";
 
 /** Wire a slider so one drag is one undo step. */
@@ -105,7 +105,20 @@ export function syncRoomInputs(): void {
   $("#oW").textContent = fmt(r.w) + " m";
   $("#oD").textContent = fmt(r.d) + " m";
   $("#oH").textContent = fmt(r.h) + " m";
-  $("#oDoor").textContent = r.door < -0.33 ? "Left" : r.door > 0.33 ? "Right" : "Centre";
+  syncEntrance();
+}
+
+/** Entrance wall buttons: the wall it is on now (after any fallback); walls that can't take it are disabled. */
+export function syncEntrance(): void {
+  const r = app.L.room, E = app.geo?.entrance, side = E?.side ?? r.ewall ?? "front";
+  const lines = app.geo ? entranceLines(app.geo.walls) : null;
+  for (const b of $$<HTMLButtonElement>("#rEwall button")) {
+    const s = b.dataset.v as EntranceWall;
+    b.setAttribute("aria-pressed", String(s === side));
+    b.disabled = !!lines && !lines[s].some((line) => line.some((W) => W.sb - W.sa >= 1.5));
+  }
+  const ax = E?.W?.ax ?? "x";
+  $("#oDoor").textContent = r.door < -0.33 ? (ax === "x" ? "Left" : "Back") : r.door > 0.33 ? (ax === "x" ? "Right" : "Front") : "Centre";
 }
 
 function refit(): void {
@@ -121,6 +134,17 @@ export function initRoomControls(): void {
       buildRoom();
       evaluate();
     });
+  for (const b of $$<HTMLButtonElement>("#rEwall button")) b.onclick = () => {
+    if (app.geo.entrance.side === b.dataset.v && (app.L.room.elevel ?? 0) === app.geo.entrance.level) return;
+    pushUndo();
+    app.L.room.ewall = b.dataset.v as EntranceWall;
+    app.L.room.elevel = 0;
+    buildRoom();
+    evaluate();
+    syncRoomInputs();
+    refit();
+    save();
+  };
   $in("#rWarm").addEventListener("input", () => {
     app.L.warmth = parseFloat($in("#rWarm").value);
     applyLight();
