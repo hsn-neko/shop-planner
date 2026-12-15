@@ -57,6 +57,8 @@ function room(v: unknown): Room {
   if (o.cdf !== undefined) r.cdf = num(o.cdf, 0.15, 0.85, 0.5);
   if (o.corner !== undefined) r.corner = oneOf(CORNERS, o.corner, "fl");
   if (o.cside !== undefined) r.cside = oneOf(["back", "front"] as const, o.cside, "front");
+  if (o.ewall !== undefined) r.ewall = oneOf(["front", "left", "right", "back"] as const, o.ewall, "front");
+  if (o.elevel !== undefined) r.elevel = int(o.elevel, 0, 3, 0);
   return r;
 }
 

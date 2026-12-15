@@ -4,7 +4,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { DEF_WIN, WK } from "../data/catalog";
 import { roomName, roomNameChoices } from "../data/shopTypes";
 import { $, $$, $in, clampV, clone, esc, fmt, r1, rr, TK } from "../dom";
-import { cafeCuts, computeGeo, defaultBoh, shapeOf, WT } from "../geometry/rooms";
+import { cafeCuts, computeGeo, defaultBoh, entranceLines, shapeOf, WT } from "../geometry/rooms";
 import { evaluate, footprintOf, rebuildItems } from "../items";
 import { drawPlan, fitPlan, type PlanTarget, s2w, w2s } from "../plan/plan";
 import { buildRoom, rebuildWalls } from "../roomView";
@@ -12,7 +12,7 @@ import { app, pushUndo, refreshGeo, save, snap, snapW, undo, WS } from "../state
 import { itemsG, makeRenderer, roomG, scene, setupRenderer, THREE } from "../three/core";
 import { walls } from "../three/room";
 import { areaHandles, areaSel, dragArea, drawAreaHandle, drawAreaSelection, initAreaPanel, renderAreaPanel, selectArea, startAreaDrag, type AreaDrag, type AreaHandle } from "./areaEditor";
-import type { Area, BBox, Boh, Layout, PlacedWindow, Placed, Room, RoomId, Side, Wall, WindowDef, WindowKind, WinLimits } from "../types";
+import type { Area, BBox, Boh, EntranceWall, Geo, Layout, PlacedWindow, Placed, Room, RoomId, Side, Wall, WindowDef, WindowKind, WinLimits } from "../types";
 import { openInv } from "../ui/inventory";
 import { syncRoomInputs } from "../ui/roomControls";
 import { showSel } from "../ui/selection";
@@ -158,7 +158,7 @@ function roomHandles(): Handle[] {
     }
   H.push(...areaHandles());
   const E = G.entrance;
-  if (E.o && E.W) H.push({ id: "ent", x: E.o.c, z: E.W.c, drag: "door", tip: () => "Entrance" });
+  if (E.o && E.W) H.push({ id: "ent", x: E.W.ax === "x" ? E.o.c : E.W.c, z: E.W.ax === "x" ? E.W.c : E.o.c, drag: "door", tip: () => "Entrance" });
   for (const W of G.walls)
     for (const o of W.open)
       if (o.role === "kdoor") H.push({ id: "kd", x: W.ax === "x" ? o.c : W.c, z: W.ax === "x" ? W.c : o.c, drag: "door", W, tip: () => `${roomName(L(), "kitchen")} door` });
@@ -259,6 +259,26 @@ export function drawRoomEditor(): void {
   drawPlan(T2);
   drawAreaSelection(T2);
   drawHandles();
+}
+
+/** The outside shop-floor wall nearest a point, as the side and line the entrance would use. */
+function nearestEntranceWall(G: Geo, X: number, Z: number): { side: EntranceWall; level: number; W: Wall } | null {
+  const lines = entranceLines(G.walls);
+  let best: { side: EntranceWall; level: number; W: Wall } | null = null, bd = Infinity;
+  for (const side of ["front", "left", "right", "back"] as EntranceWall[])
+    lines[side].forEach((line, level) => {
+      for (const W of line) {
+        // only stretches long enough for the 1.2 m door
+        if (W.sb - W.sa < 1.5) continue;
+        const along = W.ax === "x" ? X : Z, across = W.ax === "x" ? Z : X;
+        const a = Math.max(W.sa, Math.min(W.sb, along)), dd = Math.hypot(along - a, across - W.c);
+        if (dd < bd) {
+          bd = dd;
+          best = { side, level, W };
+        }
+      }
+    });
+  return best;
 }
 
 /** Find the parameter p in -1..1 where f(p) reaches target (f rises with p). */
@@ -384,10 +404,16 @@ function applyDrag(D: DragState, X: number, Z: number, p: [number, number]): voi
     } else if (r.shape === "T") r.cwf = clampV(r1(X + r.w / 2) / (r.w / 2), 0.15, 0.85);
     else r.cwf = clampV(r1(2 * Math.abs(X)) / r.w, 0.15, 0.85);
   } else if (h.id === "ent") {
-    bsearch((q) => {
-      r.door = q;
-      return geoNow().entrance.x;
-    }, X);
+    // snap to the nearest outside shop-floor wall, like a window, then slide along it
+    const near = nearestEntranceWall(app.geo, X, Z);
+    if (near) {
+      r.ewall = near.side;
+      r.elevel = near.level;
+      bsearch((q) => {
+        r.door = q;
+        return geoNow().entrance.o?.c ?? 0;
+      }, near.W.ax === "x" ? X : Z);
+    }
   } else if (h.id === "kd" && h.W) {
     const along = h.W.ax === "x" ? X : Z;
     bsearch((q) => {

@@ -4,7 +4,7 @@
 import { WK } from "../data/catalog";
 import { hatchName, roomName } from "../data/shopTypes";
 import { dividerRects } from "./areas";
-import type { Axis, BBox, Boh, Cell, Geo, Layout, Opening, PlacedWindow, Room, RoomId, RoomInfo, Wall, WinLimits } from "../types";
+import type { Axis, BBox, Boh, Cell, EntranceWall, Geo, Layout, Opening, PlacedWindow, Room, RoomId, RoomInfo, Wall, WinLimits } from "../types";
 
 /** wall thickness */
 export const WT = 0.12;
@@ -165,10 +165,24 @@ export function computeGeo(L: Layout, lim: WinLimits): Geo {
   };
   const swingTo = (W: Wall, id: RoomId) => (W.pos === id ? 1 : -1);
 
-  const fronts = walls.filter((W) => W.ext && W.room === "cafe" && W.ax === "x" && W.nrm === 1);
-  const fz = Math.max(...fronts.map((W) => W.c));
-  const ent = add(place(fronts.filter((W) => Math.abs(W.c - fz) < 1e-6), r.door, 1.2), { w: 1.2, sill: 0, head: 2.2, kind: "entrance" });
-  const entrance: Geo["entrance"] = ent ? { x: ent.o.c, z: ent.W.c - t / 2 - 0.6, W: ent.W, o: ent.o } : { x: 0, z: d / 2 - 0.6, W: null, o: null };
+  // the entrance: on the chosen outside shop-floor wall, or the nearest one that still exists
+  const lines = entranceLines(walls);
+  const want = r.ewall ?? "front", lvl = Math.max(0, Math.round(r.elevel ?? 0));
+  const tries: [EntranceWall, number][] = [[want, lvl], ...lines[want].map((_, k) => [want, k] as [EntranceWall, number]).filter(([, k]) => k !== lvl)];
+  for (const s of FALLBACK[want]) lines[s].forEach((_, k) => tries.push([s, k]));
+  let entrance: Geo["entrance"] = { x: 0, z: d / 2 - 0.6, W: null, o: null, side: "front", level: 0, yaw: 0 };
+  for (const [s, k] of tries) {
+    const line = lines[s][k];
+    const ent = line ? add(place(line, r.door, 1.2), { w: 1.2, sill: 0, head: 2.2, kind: "entrance" }) : null;
+    if (!ent) continue;
+    // stand 0.6 m inside, facing into the shop
+    const inset = t / 2 + 0.6, W = ent.W, ix = W.ax === "z" ? -W.nrm : 0, iz = W.ax === "x" ? -W.nrm : 0;
+    entrance = {
+      x: W.ax === "x" ? ent.o.c : W.c + ix * inset, z: W.ax === "x" ? W.c + iz * inset : ent.o.c,
+      W, o: ent.o, side: s, level: k, yaw: Math.atan2(-ix, -iz),
+    };
+    break;
+  }
 
   const has = (id: RoomId) => R.some((q) => q.id === id);
   if (has("kitchen")) {
@@ -263,6 +277,25 @@ export function computeGeo(L: Layout, lim: WinLimits): Geo {
     return s.size === 1 && !s.has(null) ? ([...s][0] as RoomId) : null;
   };
   return { rooms, walls, cells, bbox, cellAt, rectIn, entrance, windows: winRes, dividers: dividerRects(L.areas) };
+}
+
+/** Where to try next when the chosen wall can't take the entrance (a back room covers it, or the shape changed). */
+const FALLBACK: Record<EntranceWall, EntranceWall[]> = { front: ["left", "right", "back"], left: ["front", "back", "right"], right: ["front", "back", "left"], back: ["left", "right", "front"] };
+export const sideOf = (W: Wall): EntranceWall => (W.ax === "x" ? (W.nrm > 0 ? "front" : "back") : W.nrm > 0 ? "right" : "left");
+
+/**
+ * The outside shop-floor walls the entrance can sit on, by side, each split into lines:
+ * line 0 is the outer wall, the next ones are cut-out edges further in. Walls shared with a back room never count.
+ */
+export function entranceLines(walls: Wall[]): Record<EntranceWall, Wall[][]> {
+  const out: Record<EntranceWall, Wall[][]> = { front: [], left: [], right: [], back: [] };
+  const ext = walls.filter((W) => W.ext && W.room === "cafe");
+  for (const s of ["front", "left", "right", "back"] as EntranceWall[]) {
+    const ws = ext.filter((W) => sideOf(W) === s), outer = (W: Wall) => W.c * W.nrm;
+    const cs = [...new Set(ws.map((W) => Math.round(outer(W) * 1e4) / 1e4))].sort((a, b) => b - a);
+    out[s] = cs.map((c) => ws.filter((W) => Math.abs(outer(W) - c) < 1e-3));
+  }
+  return out;
 }
 
 /** Whether a person standing at (x, z) is inside a room or passing through a doorway. */

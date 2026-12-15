@@ -6,6 +6,7 @@ import { app, refreshGeo } from "./state";
 import { buildRoomMeshes, rebuildWallMeshes } from "./three/room";
 import { updateRoomSummary } from "./editor/roomEditor";
 import { updateTypeNote } from "./ui/layouts";
+import { syncEntrance } from "./ui/roomControls";
 
 function updateRoomText(): void {
   const { w, d } = app.L.room, sh = shapeOf(app.L.room).shape;
@@ -13,6 +14,7 @@ function updateRoomText(): void {
   $("#bArea").textContent = app.geo.rooms.map((r) => `${r.name} ${Math.round(r.area)} m²`).join(" · ");
   updateRoomSummary();
   updateTypeNote();
+  syncEntrance();
 }
 
 /** Full rebuild: floors, walls, windows, lights. */
